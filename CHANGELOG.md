@@ -2,7 +2,7 @@
 
 <!--next-version-placeholder-->
 
-## Unreleased
+## v0.4.0 (01/01/2027)
 
 - `hextol.find_color(region, target, tolerance, method)`: where a color is, as
   `(x, y)` inside the region, or `None`. Picks the middle of the largest solid
