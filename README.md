@@ -9,11 +9,13 @@ from hextol import is_match
 
 is_match("#3B82F6", (59, 128, 240), tolerance=10)                 # single colors
 is_match(pixels, "#3B82F6", tolerance=10, aggregate="majority")   # whole regions
+is_match(pixels, "#3B82F6", tolerance=10, aggregate=0.3)          # at least 30% of one
 ```
 
 `tolerance` lives on a normalized 0–100 scale under every distance method
 (`channel`, `euclidean`, `weighted`/redmean), so configs can switch methods
-without re-tuning. Raw distances stay available via
+without re-tuning. A fourth method, `hue`, ignores brightness and needs its own
+tolerance. Raw distances stay available via
 `hextol.compare.distances(..., normalize=False)` or `hextol.distance.<method>.raw`.
 
 ## Install
@@ -24,7 +26,7 @@ pip install hextol[extract]   # + dominant-color extraction (numpy, Pillow)
 ```
 
 Not sure which method fits? `hextol-gui` opens a small tkinter explorer showing
-all three methods judge your two colors live as you drag the tolerance slider.
+every method judge your two colors live as you drag the tolerance slider.
 
 ## Development
 

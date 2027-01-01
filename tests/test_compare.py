@@ -83,6 +83,31 @@ class TestRegion:
         region = [(0, 0, 0), (255, 255, 255)]
         assert not is_match(region, "#000000", tolerance=5, aggregate="majority")
 
+    @pytest.mark.parametrize("total", [3, 7, 10, 100])
+    def test_share_is_inclusive_at_every_exact_fraction(self, total):
+        for hits in range(1, total + 1):
+            region = ["#000000"] * hits + ["#FFFFFF"] * (total - hits)
+            assert is_match(region, "#000000", aggregate=hits / total)
+            if hits < total:
+                assert not is_match(region, "#000000", aggregate=(hits + 1) / total)
+
+    def test_share_survives_float_rounding(self):
+        # 0.07 * 100 > 7 in floating point
+        region = ["#000000"] * 7 + ["#FFFFFF"] * 93
+        assert is_match(region, "#000000", aggregate=0.07)
+
+    def test_share_of_one_means_all(self):
+        assert is_match(["#000000"] * 3, "#000000", aggregate=1)
+        assert not is_match(self.REGION, "#000000", tolerance=5, aggregate=1)
+
+    def test_share_ignored_for_a_single_color(self):
+        assert is_match("#000000", "#000000", aggregate=0.3) is True
+
+    def test_hue_method_on_a_region(self):
+        region = ["#3B82F6", "#1D417B", "#FFFFFF"]
+        assert is_match(region, "#3B82F6", tolerance=5, method="hue", aggregate=0.6)
+        assert not is_match(region, "#3B82F6", tolerance=5, aggregate=0.6)
+
     def test_hex_strings_in_region(self):
         assert is_match(["#000000", "#010101"], "#000000", tolerance=5, aggregate="all")
 
@@ -147,6 +172,16 @@ class TestValidation:
     def test_unknown_aggregate(self):
         with pytest.raises(ValueError, match="valid aggregates"):
             is_match([(0, 0, 0)], "#000000", aggregate="most")
+
+    @pytest.mark.parametrize("share", [0, -0.1, 1.1, 30, float("nan")])
+    def test_share_out_of_range(self, share):
+        with pytest.raises(ValueError, match="share of pixels"):
+            is_match([(0, 0, 0)], "#000000", aggregate=share)
+
+    @pytest.mark.parametrize("aggregate", [True, None, [0.3]])
+    def test_aggregate_wrong_type(self, aggregate):
+        with pytest.raises(ValueError, match="valid aggregates"):
+            is_match([(0, 0, 0)], "#000000", aggregate=aggregate)
 
     def test_negative_tolerance(self):
         with pytest.raises(ValueError, match="tolerance"):

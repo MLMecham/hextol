@@ -190,6 +190,25 @@ so you can resample as often as you like without ever sampling a sample.
       },
       hint: "redmean, perceptual; best for human-picked colors",
     },
+    hue: {
+      max: 180,
+      raw: (a, b) => {
+        const spread = (c) => Math.max(...c) - Math.min(...c);
+        const grayA = spread(a) < 16, grayB = spread(b) < 16;
+        if (grayA && grayB) {
+          return Math.abs(a[0]+a[1]+a[2] - b[0]-b[1]-b[2]) / 765 * 180;
+        }
+        if (grayA || grayB) return 180;
+        const hue = (c) => {
+          const [r, g, bl] = c, hi = Math.max(...c), d = spread(c);
+          const h = hi === r ? (g-bl)/d : hi === g ? 2 + (bl-r)/d : 4 + (r-g)/d;
+          return (h * 60 + 360) % 360;
+        };
+        const diff = Math.abs(hue(a) - hue(b));
+        return Math.min(diff, 360 - diff);
+      },
+      hint: "ignores brightness; needs a tighter tolerance",
+    },
   };
 
   // Loosest first: "any" passes whenever "majority" does and "majority"

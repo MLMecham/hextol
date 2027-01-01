@@ -2,6 +2,15 @@
 
 <!--next-version-placeholder-->
 
+## Unreleased
+
+- `is_match(aggregate=0.3)`: pass a number above 0, up to 1, to require at least
+  that share of a region's pixels. The named aggregates are unchanged.
+- `method="hue"`: compares position on the color wheel and ignores brightness,
+  for a color that may be dimmed or in shadow. Needs its own tolerance. Grays
+  have no hue, so they are compared with each other by lightness. Added to
+  `hextol-gui` and the browser explorer too.
+
 ## v0.3.0 (31/12/2026)
 
 - `hextol.gui` + `hextol-gui` command: tkinter comparison explorer, now two
