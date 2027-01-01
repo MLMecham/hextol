@@ -343,7 +343,7 @@ so you can resample as often as you like without ever sampling a sample.
     }
 
     for (const [name, m] of Object.entries(METHODS)) {
-      const raw = m.raw(a, b), d = (raw / m.max) * 100;
+      const raw = m.raw(a, b), d = Math.min((raw / m.max) * 100, 100);
       colorRows[name].dist.textContent = d.toFixed(1);
       colorRows[name].raw.textContent = raw.toFixed(1);
       pill(colorRows[name].pill, d <= tolerance);
@@ -746,7 +746,7 @@ so you can resample as often as you like without ever sampling a sample.
       " x " + region.h + " = " + (region.w * region.h) + " pixels";
 
     for (const [name, m] of Object.entries(METHODS)) {
-      const dists = region.pixels.map((px) => (m.raw(px, target) / m.max) * 100);
+      const dists = region.pixels.map((px) => Math.min((m.raw(px, target) / m.max) * 100, 100));
       const stats = regionStats(dists, tolerance);
       const row = regionRows[name];
       row.within.textContent = Math.round(stats.within * 100) + "%";

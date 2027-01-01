@@ -10,6 +10,8 @@
   for a color that may be dimmed or in shadow. Needs its own tolerance. Grays
   have no hue, so they are compared with each other by lightness. Added to
   `hextol-gui` and the browser explorer too.
+- Fixed `tolerance=100` rejecting black against white under `euclidean`, where
+  rounding put the distance a hair above 100.
 
 ## v0.3.0 (31/12/2026)
 

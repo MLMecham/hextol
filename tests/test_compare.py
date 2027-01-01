@@ -2,6 +2,7 @@ import pytest
 
 import hextol
 from hextol.compare import distances, is_match, match_mask
+from hextol.distance import METHODS
 
 
 class FakePilImage:
@@ -50,6 +51,10 @@ class TestSinglePixel:
         # channel distance between these is exactly 25.5 normalized ((65/255)*100)
         d = distances((0, 0, 0), (65, 0, 0), method="channel")
         assert is_match((0, 0, 0), (65, 0, 0), tolerance=d, method="channel")
+
+    @pytest.mark.parametrize("method", sorted(METHODS))
+    def test_tolerance_100_passes_anything(self, method):
+        assert is_match("#000000", "#FFFFFF", tolerance=100, method=method)
 
     def test_returns_plain_bool(self):
         assert isinstance(is_match("#000000", "#000000"), bool)

@@ -52,7 +52,8 @@ def _normalized(max_raw: float):
     def deco(fn):
         @wraps(fn)
         def wrapper(a: Rgb, b: Rgb) -> float:
-            return fn(a, b) / max_raw * 100
+            # Float rounding can land a hair above 100, which tolerance=100 would reject.
+            return min(fn(a, b) / max_raw * 100, 100.0)
 
         wrapper.raw = fn
         wrapper.max_raw = max_raw
