@@ -2,7 +2,7 @@
 
 <!--next-version-placeholder-->
 
-## Unreleased
+## v0.3.0 (31/12/2026)
 
 - `hextol.gui` + `hextol-gui` command: tkinter comparison explorer, now two
   tabs sharing one tolerance slider, one per form of sample `is_match` accepts.

@@ -1,0 +1,43 @@
+name: tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  # The Windows runs are the ones a pull request has to pass. That is set in the
+  # repo's branch rules on GitHub, not here. Linux reports but does not block.
+  tests:
+    name: tests (${{ matrix.os }}, ${{ matrix.python }})
+    runs-on: ${{ matrix.os }}-latest
+    strategy:
+      fail-fast: false  # a Linux failure must not cancel the Windows runs
+      matrix:
+        os: [windows, ubuntu]
+        python: ["3.10", "3.14"]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          python-version: ${{ matrix.python }}
+      - run: uv sync --locked --extra dev
+      - name: Run tests
+        if: matrix.os == 'windows'
+        run: uv run --no-sync pytest
+      - name: Run tests (virtual display for the GUI tests)
+        if: matrix.os == 'ubuntu'
+        run: xvfb-run -a uv run --no-sync pytest
+
+  ruff:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          python-version: "3.14"
+      - run: uv sync --locked --extra dev
+      - run: uv run --no-sync ruff check .
