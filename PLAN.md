@@ -223,3 +223,23 @@ sklearn, ever), clusters ordered largest-first:
 7. **GUI** — tkinter app (`[gui]`): two color inputs + picker, method selector,
    tolerance slider, live match indicator, optional palette-from-image. A thin
    skin over the working library, built last.
+
+## Backlog
+
+Wanted, but not scheduled.
+
+- **Speed tab in the GUI.** Load or capture an image, then see how long each
+  kind of check takes on it: `is_match` under each method, `match_mask`, and
+  `find_color` once it exists. Show milliseconds and checks per second.
+  - Time the full image. The Region tab shrinks images to 96 pixels on the
+    longest edge, which would make every number look far too good.
+  - Run each check several times and show the median. Say in the UI that the
+    numbers are for this computer and do not include taking the screenshot.
+  - Desktop GUI only. The browser explorer runs JavaScript, so its timings
+    would say nothing about the Python package.
+- **Rust version of the slow parts.** Only if the speed tab shows that plain
+  Python is too slow for a real use.
+  - Same function names and same answers, with the Python version kept as the
+    fallback and as the reference in tests.
+  - Take pixels as raw bytes. Converting a list of tuples would eat much of the
+    gain.
