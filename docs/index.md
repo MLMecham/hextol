@@ -26,11 +26,18 @@ is_match("#3B82F6", "#2F7BEE", tolerance=10, method="weighted")
 # whole regions (list of pixels, PIL Image, or numpy array)
 pixels = [(58, 129, 245), (60, 131, 247), (10, 10, 10)]
 is_match(pixels, "#3B82F6", tolerance=10, aggregate="majority")
+
+# at least 30% of the region
+is_match(pixels, "#3B82F6", tolerance=10, aggregate=0.3)
+
+# the same color in shadow
+is_match("#1D417B", "#3B82F6", tolerance=5, method="hue")    # True
 ```
 
 `tolerance` is on a normalized **0–100 scale** under every method — 0 passes
 only exact matches, 100 passes anything, and switching `method` doesn't require
-re-tuning the number.
+re-tuning the number. The exception is `"hue"`, which measures an angle on the
+color wheel: 5 allows 9 degrees.
 
 ## Which method, which tolerance?
 
@@ -39,6 +46,11 @@ re-tuning the number.
 | Near-exact pixel check | `"channel"` | 1–5 |
 | "Does this look roughly like X" | `"euclidean"` | 10–25 |
 | Matching a human-picked color | `"weighted"` | 10–25 |
+| Same color, different brightness | `"hue"` | 3–8 |
+
+`"hue"` also ignores how vivid a color is, so a pale pink can match a deep red.
+Black, white and grays have no hue: they never match a real color (below a
+tolerance of 100), and are compared with each other by lightness.
 
 Need raw (unnormalized) distances? `hextol.compare.distances(..., normalize=False)`
 or `hextol.distance.euclidean.raw(a, b)`.

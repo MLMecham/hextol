@@ -45,6 +45,7 @@ METHOD_HINTS = {
     "channel": "strictest: the worst channel alone decides",
     "euclidean": "straight line in RGB; general-purpose default",
     "weighted": "redmean, perceptual; best for human-picked colors",
+    "hue": "ignores brightness; needs a tighter tolerance",
 }
 
 # Column order for the aggregates, loosest first. "any" passes whenever

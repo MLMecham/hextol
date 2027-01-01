@@ -101,22 +101,23 @@ def is_match(
     target: Color,
     tolerance: float = 10,
     method: str = "euclidean",
-    aggregate: str = "majority",
+    aggregate: str | float = "majority",
 ) -> bool:
     """Return whether ``sample`` matches ``target`` within ``tolerance``.
 
     The flagship function: always returns a plain ``bool``, for single colors
     and whole regions alike. ``tolerance`` is on the normalized 0-100 scale
     (0 = only an exact match passes, 100 = anything passes) and means roughly
-    the same strictness under every ``method``. The comparison is inclusive
+    the same strictness under every ``method`` except ``"hue"``, which measures
+    an angle and needs its own number. The comparison is inclusive
     (distance equal to ``tolerance`` passes).
 
     Args:
         sample: A single color or a region (see module docstring for forms).
         target: The expected color (hex string or RGB tuple).
         tolerance: Maximum allowed distance, 0-100.
-        method: ``"channel"``, ``"euclidean"``, or ``"weighted"`` — see
-            ``hextol.distance`` for when to use which.
+        method: ``"channel"``, ``"euclidean"``, ``"weighted"``, or ``"hue"``
+            — see ``hextol.distance`` for when to use which.
         aggregate: How a region collapses to one verdict (ignored for a
             single-color sample):
 
@@ -127,17 +128,22 @@ def is_match(
             - ``"any"`` — at least one pixel within tolerance.
             - ``"average"`` — mean distance across the region is within
               tolerance.
+            - a number above 0, up to 1 — at least that share of the pixels
+              are individually within tolerance (``0.3`` means 30%).
 
     Examples:
         >>> is_match("#3B82F6", "#3A80F0", tolerance=5)
         True
         >>> is_match([(0, 0, 0), (2, 2, 2), (250, 250, 250)], "#000000", tolerance=5)
         True
+        >>> bar = ["#FF0000"] * 3 + ["#202020"] * 7  # a health bar, 30% full
+        >>> is_match(bar, "#FF0000", aggregate=0.3)
+        True
+        >>> is_match("#1D417B", "#3B82F6", tolerance=5, method="hue")  # same blue, half as bright
+        True
     """
     _check_tolerance(tolerance)
-    if aggregate not in AGGREGATES:
-        valid = ", ".join(AGGREGATES)
-        raise ValueError(f"Unknown aggregate {aggregate!r}; valid aggregates: {valid}")
+    _check_aggregate(aggregate)
     fn = get_method(method)
     t = to_rgb(target)
     pixels, single = _as_pixels(sample)
@@ -151,7 +157,29 @@ def is_match(
         return within == len(dists)
     if aggregate == "any":
         return within > 0
-    return within * 2 > len(dists)  # majority
+    if aggregate == "majority":
+        return within * 2 > len(dists)
+    # Divide rather than multiply: 0.07 * 100 is slightly above 7 in floating
+    # point, which would fail a region sitting exactly on its share.
+    return within / len(dists) >= aggregate
+
+
+def _check_aggregate(aggregate) -> None:
+    if isinstance(aggregate, str):
+        if aggregate in AGGREGATES:
+            return
+    elif isinstance(aggregate, (int, float)) and not isinstance(aggregate, bool):
+        if 0 < aggregate <= 1:
+            return
+        raise ValueError(
+            f"A numeric aggregate is a share of pixels above 0, up to 1 "
+            f"(0.3 means 30%), got {aggregate!r}"
+        )
+    valid = ", ".join(AGGREGATES)
+    raise ValueError(
+        f"Unknown aggregate {aggregate!r}; valid aggregates: {valid}, "
+        f"or a share of pixels such as 0.3"
+    )
 
 
 def _check_tolerance(tolerance) -> None:
