@@ -35,20 +35,23 @@ def _image_pixels(image) -> list:
     return pixels
 
 
-def _as_pixels(sample) -> tuple[list[tuple[int, int, int]], bool]:
-    """Normalize a sample to ``(list_of_rgb_tuples, is_single)``."""
+def _as_pixels(sample) -> tuple[list, bool]:
+    """Normalize a sample to ``(list_of_colors, is_single)``.
+
+    The colors are not validated yet; ``_judge`` does that.
+    """
     if isinstance(sample, str):
-        return [to_rgb(sample)], True
+        return [sample], True
     if _is_image(sample):
-        return [to_rgb(p) for p in _image_pixels(sample)], False
+        return _image_pixels(sample), False
     if hasattr(sample, "ndim"):  # numpy array, duck-typed
         if sample.ndim == 1:
-            return [to_rgb(sample.tolist())], True
+            return [tuple(sample.tolist())], True
         if sample.ndim == 2:
-            return [to_rgb(p) for p in sample.tolist()], False
+            return [tuple(p) for p in sample.tolist()], False
         if sample.ndim == 3:
             flat = sample.reshape(-1, sample.shape[-1]).tolist()
-            return [to_rgb(p) for p in flat], False
+            return [tuple(p) for p in flat], False
         raise ValueError(f"Array sample must have 1-3 dimensions, got {sample.ndim}")
     try:
         items = list(sample)
@@ -57,8 +60,22 @@ def _as_pixels(sample) -> tuple[list[tuple[int, int, int]], bool]:
     if not items:
         raise ValueError("Sample is empty")
     if isinstance(items[0], (int, float)):
-        return [to_rgb(items)], True
-    return [to_rgb(p) for p in items], False
+        return [items], True
+    return items, False
+
+
+def _judge(pixels: list, target: Color, fn) -> list[float]:
+    """Distance from ``target`` for every pixel, in order.
+
+    Screens repeat a few colors many times over, so each distinct color is
+    worked out once and looked up after that.
+    """
+    t = to_rgb(target)
+    try:
+        known = {p: fn(to_rgb(p), t) for p in dict.fromkeys(pixels)}
+    except TypeError:  # colors given as lists cannot be dictionary keys
+        return [fn(to_rgb(p), t) for p in pixels]
+    return [known[p] for p in pixels]
 
 
 def distances(sample: Sample, target: Color, method: str = "euclidean", normalize: bool = True):
@@ -82,11 +99,9 @@ def distances(sample: Sample, target: Color, method: str = "euclidean", normaliz
         [0.0, 100.0]
     """
     fn = get_method(method, raw=not normalize)
-    t = to_rgb(target)
     pixels, single = _as_pixels(sample)
-    if single:
-        return fn(pixels[0], t)
-    return [fn(p, t) for p in pixels]
+    dists = _judge(pixels, target, fn)
+    return dists[0] if single else dists
 
 
 def match_mask(
@@ -102,9 +117,8 @@ def match_mask(
     """
     _check_tolerance(tolerance)
     fn = get_method(method)
-    t = to_rgb(target)
     pixels, _ = _as_pixels(sample)
-    return [fn(p, t) <= tolerance for p in pixels]
+    return [d <= tolerance for d in _judge(pixels, target, fn)]
 
 
 def is_match(
@@ -156,11 +170,10 @@ def is_match(
     _check_tolerance(tolerance)
     _check_aggregate(aggregate)
     fn = get_method(method)
-    t = to_rgb(target)
     pixels, single = _as_pixels(sample)
+    dists = _judge(pixels, target, fn)
     if single:
-        return fn(pixels[0], t) <= tolerance
-    dists = [fn(p, t) for p in pixels]
+        return dists[0] <= tolerance
     if aggregate == "average":
         return sum(dists) / len(dists) <= tolerance
     within = sum(d <= tolerance for d in dists)
