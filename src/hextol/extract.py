@@ -16,6 +16,7 @@ except ImportError:  # pragma: no cover
         "hextol.extract requires numpy — install the extra: pip install hextol[extract]"
     ) from None
 
+from hextol.compare import _is_image
 from hextol.convert import rgb_to_hex
 
 
@@ -103,7 +104,7 @@ def _load_pixels(image) -> "np.ndarray":
 
         with Image.open(image) as img:
             arr = np.asarray(img.convert("RGB"))
-    elif hasattr(image, "getdata"):  # PIL Image already in memory
+    elif _is_image(image):  # PIL Image already in memory
         arr = np.asarray(image.convert("RGB") if hasattr(image, "convert") else image)
     elif hasattr(image, "ndim"):
         arr = np.asarray(image)

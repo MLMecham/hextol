@@ -37,6 +37,7 @@ except ImportError:  # pragma: no cover
         "but may need a system package (e.g. python3-tk on Debian/Ubuntu)"
     ) from None
 
+from hextol.compare import _image_pixels
 from hextol.convert import rgb_to_hex, to_rgb
 from hextol.distance import METHODS
 from hextol.gradient import build_gradient
@@ -218,7 +219,7 @@ def _subsample(rows, limit: int = _ANALYSIS_MAX):
 def _rows_from_pil(image, limit: int = _ANALYSIS_MAX):
     """Convert a PIL image to rows of RGB tuples, downsampled first.
 
-    Downsampling before ``getdata`` matters: a full-screen crop is millions of
+    Downsampling before reading pixels matters: a full-screen crop is millions of
     tuples, and we only ever judge a few thousand of them.
     """
     from PIL import Image
@@ -230,7 +231,7 @@ def _rows_from_pil(image, limit: int = _ANALYSIS_MAX):
             (max(1, int(width / step)), max(1, int(height / step))), Image.NEAREST
         )
     image = image.convert("RGB")
-    flat = list(image.getdata())
+    flat = _image_pixels(image)
     return [flat[y * image.width:(y + 1) * image.width] for y in range(image.height)]
 
 

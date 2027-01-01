@@ -4,6 +4,10 @@
 
 ## Unreleased
 
+- `hextol.find_color(region, target, tolerance, method)`: where a color is, as
+  `(x, y)` inside the region, or `None`. Picks the middle of the largest solid
+  area, ignores thin lines, and always returns a pixel that matches.
+- Pillow images no longer go through `getdata`, which Pillow 14 removes.
 - `is_match(aggregate=0.3)`: pass a number above 0, up to 1, to require at least
   that share of a region's pixels. The named aggregates are unchanged.
 - `method="hue"`: compares position on the color wheel and ignores brightness,

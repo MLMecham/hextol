@@ -34,6 +34,17 @@ is_match(pixels, "#3B82F6", tolerance=10, aggregate=0.3)
 is_match("#1D417B", "#3B82F6", tolerance=5, method="hue")    # True
 ```
 
+Need to know where a color is, not just whether it is there?
+
+```python
+from hextol import find_color
+
+find_color(region, "#3B82F6", tolerance=10)   # (x, y) inside the region, or None
+```
+
+It picks the middle of the largest solid area and ignores thin lines. `region`
+needs rows and columns: a PIL Image, an `(H, W, 3)` numpy array, or a list of rows.
+
 `tolerance` is on a normalized **0–100 scale** under every method — 0 passes
 only exact matches, 100 passes anything, and switching `method` doesn't require
 re-tuning the number. The exception is `"hue"`, which measures an angle on the
