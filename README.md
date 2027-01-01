@@ -2,7 +2,7 @@
 
 **Hexadecimal tolerance** — compare colors within a tolerance.
 
-Support package for the epic [KeyDaemon](https://mlmecham.github.io/keydeamon/) — and for anywhere else hex values need comparing. Zero dependencies.
+Support package for the epic [KeyDaemon](https://mlmecham.github.io/keydaemon/) — and for anywhere else hex values need comparing. Zero dependencies.
 
 ```python
 from hextol import is_match

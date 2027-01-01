@@ -2,7 +2,7 @@
 
 **Hexadecimal tolerance** — compare colors within a tolerance. Built as a
 zero-dependency support package for
-[KeyDaemon](https://mlmecham.github.io/keydeamon/), and for anywhere else hex
+[KeyDaemon](https://mlmecham.github.io/keydaemon/), and for anywhere else hex
 values need comparing.
 
 ## Install
