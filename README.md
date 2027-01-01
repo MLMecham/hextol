@@ -5,11 +5,12 @@
 Support package for the epic [KeyDaemon](https://mlmecham.github.io/keydaemon/) — and for anywhere else hex values need comparing. Zero dependencies.
 
 ```python
-from hextol import is_match
+from hextol import find_color, is_match
 
 is_match("#3B82F6", (59, 128, 240), tolerance=10)                 # single colors
 is_match(pixels, "#3B82F6", tolerance=10, aggregate="majority")   # whole regions
 is_match(pixels, "#3B82F6", tolerance=10, aggregate=0.3)          # at least 30% of one
+find_color(region, "#3B82F6", tolerance=10)                       # where is it? (x, y) or None
 ```
 
 `tolerance` lives on a normalized 0–100 scale under every distance method

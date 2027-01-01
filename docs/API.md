@@ -4,6 +4,10 @@
 
 ::: hextol.compare
 
+## find
+
+::: hextol.find
+
 ## convert
 
 ::: hextol.convert

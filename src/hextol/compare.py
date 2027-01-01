@@ -4,8 +4,7 @@
 ``distances`` or ``match_mask``.
 
 A *sample* may be a single color (hex string or RGB tuple) or a collection of
-pixels: a list of colors, a PIL Image (duck-typed via ``.getdata()`` — PIL is
-never imported), or a numpy array shaped ``(3,)``, ``(N, 3)``, or ``(H, W, 3)``
+pixels: a list of colors, a PIL Image (duck-typed, so PIL is never imported), or a numpy array shaped ``(3,)``, ``(N, 3)``, or ``(H, W, 3)``
 (duck-typed via ``.ndim`` — numpy is never required). RGBA pixels are accepted;
 alpha is ignored.
 """
@@ -21,15 +20,27 @@ Sample = Union[Color, Sequence[Color]]
 AGGREGATES = ("majority", "all", "any", "average")
 
 
+def _is_image(sample) -> bool:
+    """Whether ``sample`` looks like a PIL Image (PIL is never imported)."""
+    return hasattr(sample, "get_flattened_data") or hasattr(sample, "getdata")
+
+
+def _image_pixels(image) -> list:
+    """Pixels of a PIL Image in row order."""
+    # Pillow 14 removes getdata; older versions do not have the replacement.
+    read = getattr(image, "get_flattened_data", None) or image.getdata
+    pixels = list(read())
+    if pixels and not isinstance(pixels[0], (tuple, list)):
+        raise ValueError("Image must be RGB or RGBA (convert with .convert('RGB'))")
+    return pixels
+
+
 def _as_pixels(sample) -> tuple[list[tuple[int, int, int]], bool]:
     """Normalize a sample to ``(list_of_rgb_tuples, is_single)``."""
     if isinstance(sample, str):
         return [to_rgb(sample)], True
-    if hasattr(sample, "getdata"):  # PIL Image, duck-typed
-        pixels = list(sample.getdata())
-        if pixels and not isinstance(pixels[0], (tuple, list)):
-            raise ValueError("Image must be RGB or RGBA (convert with .convert('RGB'))")
-        return [to_rgb(p) for p in pixels], False
+    if _is_image(sample):
+        return [to_rgb(p) for p in _image_pixels(sample)], False
     if hasattr(sample, "ndim"):  # numpy array, duck-typed
         if sample.ndim == 1:
             return [to_rgb(sample.tolist())], True
