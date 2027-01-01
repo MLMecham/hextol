@@ -237,6 +237,19 @@ Wanted, but not scheduled.
     numbers are for this computer and do not include taking the screenshot.
   - Desktop GUI only. The browser explorer runs JavaScript, so its timings
     would say nothing about the Python package.
+- **Avoid the slowdown on regions with few repeated colors.** Region checks work
+  out each distinct color once, which is slower when nearly every pixel differs.
+  - Measured 2027-01-01 with `is_match` on a 300x300 image: 200 colors went from
+    120 to 23 ms and artwork from 111 to 31 ms, but random noise went from 117 to
+    170 ms.
+  - Tried: sample about 500 pixels first, and judge every pixel if over 90% of
+    the sample differs. In a separate test on noise it took 125 ms instead of
+    197, but it gained only about 10% on a photo-like image and cost a little on
+    screens. Left out, since pure noise is unlikely in practice.
+  - Also seen: counting pixels per color instead of looking each one up was about
+    twice as fast on screens, but only works for aggregates that count pixels.
+  - Revisit if a real image turns out slow, or alongside the Rust version, which
+    does not need the trick.
 - **Rust version of the slow parts.** Only if the speed tab shows that plain
   Python is too slow for a real use.
   - Same function names and same answers, with the Python version kept as the
