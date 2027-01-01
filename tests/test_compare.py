@@ -1,3 +1,5 @@
+import random
+
 import pytest
 
 import hextol
@@ -169,7 +171,56 @@ class TestMatchMask:
         assert match_mask("#000000", "#000000") == [True]
 
 
+class TestRepeatedColors:
+    """Each distinct color is judged once; the answers must not change."""
+
+    TARGET = (59, 130, 246)
+
+    def region(self, seed):
+        rng = random.Random(seed)
+        channel = lambda: rng.randrange(256)  # noqa: E731
+        palette = [self.TARGET] + [(channel(), channel(), channel()) for _ in range(seed * 4)]
+        return [rng.choice(palette) for _ in range(300)]
+
+    @pytest.mark.parametrize("method", sorted(METHODS))
+    @pytest.mark.parametrize("seed", range(6))
+    def test_same_as_judging_every_pixel(self, method, seed):
+        region = self.region(seed)
+        expected = [METHODS[method](p, self.TARGET) for p in region]
+        assert distances(region, self.TARGET, method) == expected
+        assert distances(region, self.TARGET, method, normalize=False) == [
+            METHODS[method].raw(p, self.TARGET) for p in region
+        ]
+        for tolerance in (0, 10, 40, 100):
+            mask = [d <= tolerance for d in expected]
+            assert match_mask(region, self.TARGET, tolerance, method) == mask
+            verdicts = {
+                "majority": sum(mask) * 2 > len(mask),
+                "all": all(mask),
+                "any": any(mask),
+                "average": sum(expected) / len(expected) <= tolerance,
+                0.3: sum(mask) / len(mask) >= 0.3,
+            }
+            for aggregate, verdict in verdicts.items():
+                assert is_match(region, self.TARGET, tolerance, method, aggregate) == verdict
+
+    def test_each_color_is_judged_once(self, monkeypatch):
+        seen = []
+        monkeypatch.setitem(METHODS, "spy", lambda a, b: seen.append(a) or 0.0)
+        assert distances(["#FF0000", "#00FF00"] * 50, "#000000", method="spy") == [0.0] * 100
+        assert seen == [(255, 0, 0), (0, 255, 0)]
+
+    def test_colors_given_as_lists(self):
+        assert match_mask([[0, 0, 0], [255, 255, 255]], "#000000") == [True, False]
+        assert match_mask([[0, 0, 0], "#000000", (0, 0, 0, 255)], "#000000") == [True] * 3
+
+
 class TestValidation:
+    @pytest.mark.parametrize("bad", ["#NOTHEX", (1, 2), (0, 0, 300), [0, 0, 300], 7, ([1], 2, 3)])
+    def test_one_bad_pixel_in_a_region(self, bad):
+        with pytest.raises(ValueError):
+            is_match(["#000000", bad], "#000000")
+
     def test_unknown_method(self):
         with pytest.raises(ValueError, match="valid methods"):
             is_match("#000000", "#000000", method="euclidian")
