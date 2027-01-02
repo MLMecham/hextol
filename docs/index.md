@@ -42,7 +42,8 @@ from hextol import find_color
 find_color(region, "#3B82F6", tolerance=10)   # (x, y) inside the region, or None
 ```
 
-It picks the middle of the largest solid area and ignores thin lines. `region`
+It picks the middle of the largest solid area and ignores borders up to 3 pixels
+thick. A thicker border can win if it covers more pixels than the button. `region`
 needs rows and columns: a PIL Image, an `(H, W, 3)` numpy array, or a list of rows.
 
 `tolerance` is on a normalized **0–100 scale** under every method — 0 passes

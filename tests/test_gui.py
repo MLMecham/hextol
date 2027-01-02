@@ -1,20 +1,88 @@
 import subprocess
 import sys
+import time
 
 import pytest
 
 tk = pytest.importorskip("tkinter")
 
 
-@pytest.fixture
-def root():
-    try:
-        r = tk.Tk()
-    except tk.TclError:
-        pytest.skip("no display available")
+def _new_root(attempts=5):
+    """Start Tk, retrying because it sometimes fails to load its own scripts.
+
+    Seen on Windows as ``invalid command name "tcl_findLibrary"``, and gone on
+    the next try. Only a missing display is a reason to skip, and Windows always
+    has one.
+    """
+    for attempt in range(attempts):
+        try:
+            return tk.Tk()
+        except tk.TclError as e:
+            error = e
+            time.sleep(0.1 * (attempt + 1))
+    if sys.platform != "win32" and "display" in str(error):
+        pytest.skip(f"no display available: {error}")
+    raise error
+
+
+@pytest.fixture(scope="module")
+def shared_root():
+    r = _new_root()
     r.withdraw()
     yield r
     r.destroy()
+
+
+@pytest.fixture
+def root(shared_root):
+    """A fresh frame per test, in one window: starting Tk is the unreliable part."""
+    frame = tk.Frame(shared_root)
+    frame.grid()
+    yield frame
+    frame.destroy()
+
+
+class TestNewRoot:
+    """A Tk that fails to start must not quietly skip the GUI tests."""
+
+    NO_DISPLAY = "no display name and no $DISPLAY environment variable"
+    BROKEN_TCL = 'invalid command name "tcl_findLibrary"'
+
+    @pytest.fixture
+    def start(self, monkeypatch):
+        """Run ``_new_root`` on ``platform`` with Tk failing with each error in turn."""
+
+        def run(platform, *errors):
+            left = list(errors)
+
+            def fake_tk():
+                if left:
+                    raise tk.TclError(left.pop(0))
+                return "a root"
+
+            monkeypatch.setattr(tk, "Tk", fake_tk)
+            monkeypatch.setattr(sys, "platform", platform)
+            monkeypatch.setattr(time, "sleep", lambda seconds: None)
+            try:
+                return _new_root()
+            except pytest.skip.Exception:
+                return "skipped"
+
+        return run
+
+    @pytest.mark.parametrize("platform", ["win32", "linux"])
+    def test_a_passing_failure_is_retried(self, start, platform):
+        assert start(platform, self.BROKEN_TCL) == "a root"
+
+    @pytest.mark.parametrize("platform", ["win32", "linux"])
+    def test_a_lasting_failure_is_an_error(self, start, platform):
+        with pytest.raises(tk.TclError, match="tcl_findLibrary"):
+            start(platform, *[self.BROKEN_TCL] * 99)
+
+    def test_skips_only_without_a_display(self, start):
+        assert start("linux", *[self.NO_DISPLAY] * 99) == "skipped"
+        with pytest.raises(tk.TclError):
+            start("win32", *[self.NO_DISPLAY] * 99)
 
 
 class TestColorPage:

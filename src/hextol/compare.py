@@ -38,15 +38,24 @@ def _image_pixels(image) -> list:
 def _as_pixels(sample) -> tuple[list, bool]:
     """Normalize a sample to ``(list_of_colors, is_single)``.
 
-    The colors are not validated yet; ``_judge`` does that.
+    The colors are not validated yet; ``_judge`` does that. An empty sample is
+    rejected here, since no verdict about zero pixels would mean anything.
     """
+    pixels, single = _read_pixels(sample)
+    if not pixels:
+        raise ValueError("Region is empty")
+    return pixels, single
+
+
+def _read_pixels(sample) -> tuple[list, bool]:
     if isinstance(sample, str):
         return [sample], True
     if _is_image(sample):
         return _image_pixels(sample), False
     if hasattr(sample, "ndim"):  # numpy array, duck-typed
         if sample.ndim == 1:
-            return [tuple(sample.tolist())], True
+            color = tuple(sample.tolist())
+            return [color] if color else [], True
         if sample.ndim == 2:
             return [tuple(p) for p in sample.tolist()], False
         if sample.ndim == 3:
@@ -57,9 +66,7 @@ def _as_pixels(sample) -> tuple[list, bool]:
         items = list(sample)
     except TypeError:
         raise ValueError(f"Invalid sample: {sample!r}") from None
-    if not items:
-        raise ValueError("Sample is empty")
-    if isinstance(items[0], (int, float)):
+    if items and isinstance(items[0], (int, float)):
         return [items], True
     return items, False
 
@@ -82,7 +89,7 @@ def distances(sample: Sample, target: Color, method: str = "euclidean", normaliz
     """Distance from ``target``, per pixel.
 
     Returns a single float for a single-color sample, or a list of floats
-    (one per pixel) for a region sample.
+    (one per pixel) for a region sample. An empty region raises ``ValueError``.
 
     By default distances are on the normalized 0-100 scale. Pass
     ``normalize=False`` for the method's raw value (e.g. actual straight-line
@@ -113,7 +120,8 @@ def match_mask(
     """Per-pixel match verdicts: ``True`` where within ``tolerance`` of ``target``.
 
     Always returns a list (length 1 for a single-color sample). ``tolerance``
-    is on the normalized 0-100 scale, as everywhere tolerance appears.
+    is on the normalized 0-100 scale, as everywhere tolerance appears. An empty
+    region raises ``ValueError``.
     """
     _check_tolerance(tolerance)
     fn = get_method(method)
@@ -135,7 +143,8 @@ def is_match(
     (0 = only an exact match passes, 100 = anything passes) and means roughly
     the same strictness under every ``method`` except ``"hue"``, which measures
     an angle and needs its own number. The comparison is inclusive
-    (distance equal to ``tolerance`` passes).
+    (distance equal to ``tolerance`` passes). An empty region raises
+    ``ValueError`` under every ``aggregate``.
 
     Args:
         sample: A single color or a region (see module docstring for forms).
