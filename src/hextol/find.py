@@ -12,9 +12,10 @@ from hextol.compare import _check_tolerance, _image_pixels, _is_image
 from hextol.convert import Color, to_rgb
 from hextol.distance import get_method
 
-# A matching pixel belongs to a solid area when at least this many of the 8
-# pixels around it match too. Thin lines (2 neighbors) fall below it, while the
-# straight edge of a solid shape (5 neighbors) stays in.
+# Without a full 4x4 patch anywhere, a matching pixel belongs to a solid area when
+# at least this many of the 8 pixels around it match too. One pixel lines
+# (2 neighbors) fall below it, while the straight edge of a small shape
+# (5 neighbors) stays in.
 _MIN_NEIGHBORS = 5
 
 _RUN = re.compile("1+")
@@ -25,10 +26,15 @@ def find_color(
 ) -> tuple[int, int] | None:
     """Return the best ``(x, y)`` for ``target`` in ``region``, or ``None``.
 
-    Picks the middle of the largest solid area of matching pixels, so thin
-    lines, borders and stray pixels do not pull the answer away from a button.
-    If nothing solid matches, it uses the largest group of whatever did match,
-    which can be a single pixel.
+    Picks the middle of the largest solid area of matching pixels. Solid means
+    made of full 4x4 patches, so stray pixels and borders up to 3 pixels thick
+    do not pull the answer away from a button. A border 4 or more pixels thick
+    counts as solid, and wins if it covers more pixels than the button.
+
+    Smaller targets are still found. If there is no 4x4 patch, it uses the
+    largest compact group of matching pixels, then the largest group of any
+    kind, which can be a single pixel. A border 2 or 3 pixels thick can win over
+    a target that small.
 
     The result is always a pixel that is itself within ``tolerance``. When the
     exact middle is not (a ring, say), the closest one that belongs to the area
@@ -62,8 +68,11 @@ def find_color(
         return None
     # One integer per row, one bit per pixel, so a whole row is handled at once.
     rows = [int(mask[i : i + width], 2) for i in range(0, len(mask), width)]
-    solid = _solid(rows)
-    return _middle_of_largest(solid if any(solid) else rows, width)
+    for keep in (_patches, _solid):
+        solid = keep(rows)
+        if any(solid):
+            return _middle_of_largest(solid, width)
+    return _middle_of_largest(rows, width)
 
 
 def _as_grid(region) -> tuple[list, int]:
@@ -97,6 +106,25 @@ def _grid_from_rows(region) -> tuple[list, int]:
         raise ValueError("Every row in a region must be the same length")
     pixels = [p if isinstance(p, str) else tuple(p) for row in rows for p in row]
     return pixels, len(rows[0]) if rows else 0
+
+
+def _patches(rows: list[int]) -> list[int]:
+    """Keep only the bits that are part of a full 4x4 patch of set bits."""
+    # Mark one corner of each patch: 4 set bits in a row, in 4 rows running.
+    wide = []
+    for row in rows:
+        row &= row >> 1
+        wide.append(row & row >> 2)
+    corners = [a & b & c & d for a, b, c, d in zip(wide, wide[1:], wide[2:], wide[3:])]
+    # Then grow every corner back into its whole patch.
+    out = [0] * len(rows)
+    for y, corner in enumerate(corners):
+        if corner:
+            corner |= corner << 1
+            corner |= corner << 2
+            for i in range(y, y + 4):
+                out[i] |= corner
+    return out
 
 
 def _solid(rows: list[int]) -> list[int]:

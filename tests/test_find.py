@@ -27,8 +27,13 @@ def region_of(points, width, height):
 def reference(points):
     """The rule spelled out one pixel at a time, to check the row version against."""
     around = [(dx, dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1) if dx or dy]
+    patches = set()
+    for x, y in points:
+        patch = rect(x, y, 4, 4)
+        if patch <= points:
+            patches |= patch
     solid = {(x, y) for x, y in points if sum((x + a, y + b) in points for a, b in around) >= 5}
-    left = solid or set(points)
+    left = patches or solid or set(points)
     largest = []
     for start in sorted(left, key=lambda p: (p[1], p[0])):
         if start not in left:
@@ -67,6 +72,24 @@ class TestWhereItLands:
         border = rect(0, 0, 40, 40) - rect(1, 1, 38, 38)
         assert len(border) > 49
         assert find_color(region_of(border | rect(5, 5, 7, 7), 40, 40), RED) == (8, 8)
+
+    @pytest.mark.parametrize("thickness", [0, 1, 2, 3])
+    def test_ignores_a_border_up_to_three_pixels_thick(self, thickness):
+        t = thickness
+        border = rect(0, 0, 300, 150) - rect(t, t, 300 - 2 * t, 150 - 2 * t)
+        button = rect(100, 59, 60, 24)
+        assert find_color(region_of(border | button, 300, 150), RED) == (129, 70)
+
+    @pytest.mark.parametrize("thickness", [2, 3])
+    def test_finds_the_smallest_button_inside_a_border(self, thickness):
+        t = thickness
+        border = rect(0, 0, 60, 40) - rect(t, t, 60 - 2 * t, 40 - 2 * t)
+        assert find_color(region_of(border | rect(20, 15, 4, 4), 60, 40), RED) == (21, 16)
+
+    @pytest.mark.parametrize("size", [1, 2, 3, 4])
+    def test_finds_a_tiny_target_on_its_own(self, size):
+        target = rect(20, 15, size, size)
+        assert find_color(region_of(target, 60, 40), RED) in target
 
     def test_ring_lands_on_the_ring(self):
         ring = rect(0, 0, 15, 15) - rect(4, 4, 7, 7)

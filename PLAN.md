@@ -35,15 +35,16 @@ functions (`distances`, `match_mask`) — no return types that change based on a
 parameter value.
 
 **Space vs time:** aggregating many pixels at one moment is `is_match(aggregate=...)`.
-Aggregating one region across many moments is `matches_across(rule=...)` (v2).
-The two never share parameter names.
+Judging one region across many moments is keydaemon's job, because it is mostly
+timing: keydaemon counts matching reads in a row, calling `is_match` for each one.
 
 **Statelessness:** hextol is a comparison library, not a processing pipeline. It
 never owns a loop, a timer, a buffer, or a screen handle — it takes values in and
-returns judgments. `matches_across` is therefore a pure function over a list of
-frames *the caller already collected*; polling cadence and frame buffering belong
-to keydaemon (which has the scheduler and screen access). No stateful
-sliding-window matcher objects, in any version.
+returns judgments. Polling cadence, frame buffering and matching over time belong
+to keydaemon (which has the scheduler and screen access). The once-planned
+`matches_across` moved there for that reason; revisit it only if keydaemon's count
+of matching reads in a row proves too simple twice. No stateful sliding-window
+matcher objects, in any version.
 
 ---
 
@@ -217,9 +218,9 @@ sklearn, ever), clusters ordered largest-first:
 5. **keydaemon integration** — swap `screen.py`'s hand-rolled `hex_to_rgb` /
    `color_matches` for hextol calls (`channel` method, per-channel semantics
    preserved); add region + method + tolerance support to its TOML schema.
-6. **v2** — `matches_across(frames, target, tolerance, method, rule)` (time-axis
-   twin of `is_match`), `dominant_color_multi(frames, k)` (pool pixels before
-   clustering), `delta_e` if warranted.
+6. **v2**: `dominant_color_multi(frames, k)` (pool pixels before clustering),
+   `delta_e` if warranted. `matches_across` is no longer planned here; see
+   "Statelessness".
 7. **GUI** — tkinter app (`[gui]`): two color inputs + picker, method selector,
    tolerance slider, live match indicator, optional palette-from-image. A thin
    skin over the working library, built last.
@@ -228,6 +229,14 @@ sklearn, ever), clusters ordered largest-first:
 
 Wanted, but not scheduled.
 
+- **`find_all`**: every patch of a color, with the size of each. Build it when
+  keydaemon's find-and-click meets two matches or clicks a stray pixel.
+- **Explain for regions**: the average distance and the share of pixels that
+  passed. Build it when `keydaemon check` starts.
+- **`closest`**: the best match from a named list of colors. Build it when a
+  second macro needs it.
+- **How different two same-size regions are.** Build it with the first "wait
+  until this changes" macro.
 - **Speed tab in the GUI.** Load or capture an image, then see how long each
   kind of check takes on it: `is_match` under each method, `match_mask`, and
   `find_color` once it exists. Show milliseconds and checks per second.

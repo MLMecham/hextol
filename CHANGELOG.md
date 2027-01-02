@@ -2,6 +2,17 @@
 
 <!--next-version-placeholder-->
 
+## Unreleased
+
+- Fixed `find_color` picking a border 2 or 3 pixels thick over a smaller button.
+  Borders up to 3 pixels thick are now ignored when the button is at least 4x4.
+  A thicker border can still win if it covers more pixels. On buttons with text
+  the returned point may move by a few pixels.
+- An empty image or array now raises `ValueError` ("Region is empty") from
+  `is_match`, `match_mask` and `distances`, as an empty list already did. Before,
+  `is_match` could return `True`, return `False` or raise `ZeroDivisionError`
+  depending on `aggregate`, and the other two returned an empty list.
+
 ## v0.4.0 (01/01/2027)
 
 - `hextol.find_color(region, target, tolerance, method)`: where a color is, as

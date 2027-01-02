@@ -246,3 +246,20 @@ class TestValidation:
     def test_empty_region(self):
         with pytest.raises(ValueError, match="empty"):
             is_match([], "#000000")
+
+    @pytest.mark.parametrize("aggregate", ["majority", "all", "any", "average", 0.3])
+    def test_empty_image(self, aggregate):
+        with pytest.raises(ValueError, match="empty"):
+            is_match(FakePilImage([]), "#000000", aggregate=aggregate)
+
+    @pytest.mark.parametrize("check", [match_mask, distances])
+    def test_empty_image_has_no_pixels_to_report(self, check):
+        with pytest.raises(ValueError, match="empty"):
+            check(FakePilImage([]), "#000000")
+
+    @pytest.mark.parametrize("shape", [(0,), (0, 3), (0, 0, 3), (0, 5, 3)])
+    @pytest.mark.parametrize("check", [is_match, match_mask, distances])
+    def test_empty_array(self, check, shape):
+        np = pytest.importorskip("numpy")
+        with pytest.raises(ValueError, match="empty"):
+            check(np.zeros(shape), "#000000")
