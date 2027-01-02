@@ -2,7 +2,7 @@
 
 <!--next-version-placeholder-->
 
-## Unreleased
+## v0.4.1 (01/01/2027)
 
 - Fixed `find_color` picking a border 2 or 3 pixels thick over a smaller button.
   Borders up to 3 pixels thick are now ignored when the button is at least 4x4.
